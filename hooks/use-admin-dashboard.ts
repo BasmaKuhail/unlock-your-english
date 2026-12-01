@@ -7,6 +7,7 @@ import { getStudentInitials, getStudentTone } from "@/lib/admin/student-presenta
 import type { Level, LevelSection, StudentFilter } from "@/lib/admin/types";
 import type { Student } from "@/types/student";
 import { saveSectionResources } from "@/lib/admin/save-section-resources";
+import { saveSectionOrder } from "@/lib/admin/save-section-order";
 
 type StudentApiRecord = Omit<Student, "initials" | "tone">;
 
@@ -33,6 +34,10 @@ export function useAdminDashboard() {
   const deletingLevel = useRef(false);
   const alertTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const [isReorderingLevels, setIsReorderingLevels] =
+    useState(false);
+
+
   const notify = useCallback((message: string, variant: AlertVariant = "success", title?: string) => {
     const nextAlert: AdminAlert = {
       id: crypto.randomUUID(),
@@ -51,7 +56,56 @@ export function useAdminDashboard() {
 
     alertTimeout.current = setTimeout(() => setAlert(null), variant === "success" ? 3200 : 4800);
   }, []);
+    const reorderLevels = useCallback(
+    async (reorderedLevels: Level[]) => {
+      if (isReorderingLevels) return;
 
+      const previousLevels = levels;
+
+      setIsReorderingLevels(true);
+      setLevels(reorderedLevels);
+
+      try {
+        const response = await fetch(
+          "/api/admin/levels/reorder",
+          {
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              levelIds: reorderedLevels.map(
+                (level) => level.id,
+              ),
+            }),
+          },
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            data.error ?? "Unable to reorder levels.",
+          );
+        }
+
+        notify("Level order updated.");
+      } catch (error) {
+        setLevels(previousLevels);
+
+        notify(
+          error instanceof Error
+            ? error.message
+            : "Unable to reorder levels.",
+          "error",
+          "Level order not updated",
+        );
+      } finally {
+        setIsReorderingLevels(false);
+      }
+    },
+    [levels, isReorderingLevels, notify],
+  );
   useEffect(() => {
     async function loadStudents() {
       try {
@@ -256,51 +310,56 @@ const saveLevel = useCallback(
 
       const createdLevel: Level = data.level;
 
-      const createdSections = await Promise.all(
-        level.sections.map(async (section) => {
-          const sectionResponse = await fetch(
-            `/api/admin/levels/${createdLevel.id}/sections`,
-            {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify({
-                title: section.title,
-                isOpen: section.isOpen,
-              }),
+      const createdSections: LevelSection[] = [];
+
+      for (const section of level.sections) {
+        const sectionResponse = await fetch(
+          `/api/admin/levels/${createdLevel.id}/sections`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
             },
+            body: JSON.stringify({
+              title: section.title,
+              isOpen: section.isOpen,
+            }),
+          },
+        );
+
+        const sectionData = await sectionResponse.json();
+
+        if (!sectionResponse.ok) {
+          throw new Error(
+            sectionData.error ??
+              `Unable to create section "${section.title}".`,
           );
+        }
 
-          const sectionData = await sectionResponse.json();
+        const createdSection = sectionData.section as LevelSection;
 
-          if (!sectionResponse.ok) {
-            throw new Error(
-              sectionData.error ??
-                `Unable to create section "${section.title}".`,
-            );
-          }
+        const resources = await saveSectionResources(
+          createdLevel.id,
+          {
+            ...section,
+            id: createdSection.id,
+          },
+        );
 
-          const createdSection = sectionData.section as LevelSection;
-
-          const resources = await saveSectionResources(
-            createdLevel.id,
-            {
-              ...section,
-              id: createdSection.id,
-            },
-          );
-
-          return {
-            ...createdSection,
-            resources,
-          };
-        }),
+        createdSections.push({
+          ...createdSection,
+          order: section.order,
+          resources,
+        });
+      }
+      const orderedSections = await saveSectionOrder(
+        createdLevel.id,
+        createdSections,
       );
 
       const completeLevel: Level = {
         ...createdLevel,
-        sections: createdSections,
+        sections: orderedSections,
       };
 
       setLevels((current) => [
@@ -363,47 +422,48 @@ const saveLevel = useCallback(
           ),
       );
 
-    const createdSections = await Promise.all(
-      newSections.map(async (section) => {
-        const response = await fetch(
-          `/api/admin/levels/${level.id}/sections`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              title: section.title,
-              isOpen: section.isOpen,
-            }),
+    const createdSections: LevelSection[] = [];
+
+    for (const section of newSections) {
+      const response = await fetch(
+        `/api/admin/levels/${level.id}/sections`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
           },
+          body: JSON.stringify({
+            title: section.title,
+            isOpen: section.isOpen,
+          }),
+        },
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.error ??
+            `Unable to create section "${section.title}".`,
         );
+      }
 
-        const data = await response.json();
+      const createdSection = data.section as LevelSection;
 
-        if (!response.ok) {
-          throw new Error(
-            data.error ??
-              `Unable to create section "${section.title}".`,
-          );
-        }
+      const resources = await saveSectionResources(
+        level.id,
+        {
+          ...section,
+          id: createdSection.id,
+        },
+      );
 
-        const createdSection = data.section as LevelSection;
-
-        const resources = await saveSectionResources(
-          level.id,
-          {
-            ...section,
-            id: createdSection.id,
-          },
-        );
-
-        return {
-          ...createdSection,
-          resources,
-        };
-      }),
-    );
+      createdSections.push({
+        ...createdSection,
+        order: section.order,
+        resources,
+      });
+    }
 
     await Promise.all(
       existingSections.map(async (section) => {
@@ -488,10 +548,13 @@ const saveLevel = useCallback(
     );
 
 
-    const updatedSections = [
-      ...updatedExistingSections,
-      ...createdSections,
-    ].sort((a, b) => a.order - b.order);
+    const updatedSections = await saveSectionOrder(
+      level.id,
+      [
+        ...updatedExistingSections,
+        ...createdSections,
+      ],
+    );
 
     const updatedLevel: Level = {
       ...level,
@@ -566,5 +629,7 @@ const saveLevel = useCallback(
     students,
     alert,
     toggleStudentAccess,
+    reorderLevels,
+    isReorderingLevels,
   };
 }
