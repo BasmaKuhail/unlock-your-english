@@ -14,8 +14,7 @@ export function useStudentDashboard() {
   const [data, setData] = useState<LearnerDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [feedback, setFeedback] = useState<ProgressFeedback | null>(null);
+  const [notice, setNotice] = useState("");
   const [selectedLevelId, selectLevel] = useState<string | null>(null);
   const [selectedSectionId, selectSection] = useState<string | null>(null);
   const requestVersion = useRef(0);
@@ -52,26 +51,15 @@ export function useStudentDashboard() {
   const section = level?.sections.find((item) => item.id === selectedSectionId && item.state !== "locked");
   const nextSection = level?.sections.find((item) => item.state === "available");
 
-  async function complete() {
-    if (!level || !section || saving) return;
-    setSaving(true);
-    setError(null);
-    try {
-      await learnerRequest("/api/learner/progress", { method: "POST", body: JSON.stringify({ levelId: level.id, sectionId: section.id }) });
-      try {
-        const next = await learnerRequest<LearnerDashboardData>("/api/learner/dashboard");
-        const updatedLevel = next.levels.find((item) => item.id === level.id);
-        setData(next);
-        selectSection(null);
-        setFeedback(completedSectionFeedback(updatedLevel, level.title, section.title));
-      } catch {
-        // The save succeeded, even if fetching the updated map did not.
-        setData((current) => current && ({ ...current, levels: current.levels.map((item) => item.id !== level.id ? item : { ...item, sections: item.sections.map((entry) => entry.id === section.id ? { ...entry, state: "completed" } : entry) }) }));
-        setFeedback({ kind: "refresh-error", title: "Your progress is saved", message: "We couldn’t refresh your learning map. Refresh the dashboard to see your latest progress." });
-      }
-    } catch (error) {
-      setFeedback({ kind: "save-error", title: "Let’s try that again", message: error instanceof Error ? error.message : "Unable to save your progress. Please try again." });
-    } finally { setSaving(false); }
+
+  async function updateResource(resourceId: string, action: "complete" | "undo") {
+    if (!level || !section) throw new Error("This lesson is no longer available.");
+    const levelId = level.id;
+    const sectionId = section.id;
+    const result = await learnerRequest<{ sectionCompleted: boolean }>("/api/learner/progress", { method: "POST", body: JSON.stringify({ levelId, sectionId, resourceId, action }) });
+    const next = await learnerRequest<LearnerDashboardData>("/api/learner/dashboard");
+    setData(next);
+    setNotice(action === "complete" && result.sectionCompleted ? "Great work! You finished this lesson. Your progress is saved." : "");
   }
 
   async function logout() {
@@ -82,8 +70,9 @@ export function useStudentDashboard() {
     } catch { setError("Unable to sign out. Please try again."); }
   }
 
-  return { data, loading, error, saving, feedback, dismissFeedback: () => setFeedback(null), level, section, nextSection, reload, complete, logout,
-    selectLevel: (id: string) => { selectLevel(id); selectSection(null); },
-    selectSection: (id: string | null) => { selectSection(id); },
+  return { data, loading, error, notice, level, section, nextSection, reload, updateResource, logout,
+    selectLevel: (id: string) => { selectLevel(id); selectSection(null); setNotice(""); },
+    selectSection: (id: string | null) => { selectSection(id); setNotice(""); },
   };
 }
+

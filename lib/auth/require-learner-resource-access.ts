@@ -2,7 +2,7 @@ import "server-only";
 
 import { adminAuth, adminDb } from "@/lib/firebase/admin";
 import type { ResourceType } from "@/lib/admin/types";
-import { getSectionStates } from "@/lib/learner/progression";
+import { getResourceStates, getSectionStates } from "@/lib/learner/progression";
 
 type ResourceLocation = {
   levelId: string;
@@ -93,6 +93,18 @@ export async function requireLearnerResourceAccess(
 
   if (!resourceSnapshot.exists) {
     throw new LearnerAccessError("Resource not found.", 404);
+  }
+
+  if (!completed.includes(sectionId)) {
+    const [resources, resourceProgress] = await Promise.all([
+      sectionRef.collection("resources").orderBy("order").get(),
+      progress.ref.collection("resourceProgress").doc(sectionId).get(),
+    ]);
+    const ids = resources.docs.map((resource) => resource.id);
+    const completedResources = resourceProgress.get("completedResourceIds");
+    const states = getResourceStates(ids, Array.isArray(completedResources) ? completedResources.filter((id): id is string => typeof id === "string") : []);
+    const index = ids.indexOf(resourceId);
+    if (index < 0 || states[index] === "locked") throw new LearnerAccessError("Finish the previous resource first.", 403);
   }
 
   const resource = resourceSnapshot.data();
