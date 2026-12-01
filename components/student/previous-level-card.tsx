@@ -17,11 +17,10 @@ export function PreviousLevelCard({ level, index, onOpen }: PreviousLevelCardPro
     <article className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-[2rem] border border-[#e1eaf7] bg-white shadow-[0_12px_40px_rgba(31,66,140,0.05)] transition duration-200 hover:border-[#b8cff4] hover:shadow-[0_18px_45px_rgba(31,66,140,0.1)] focus-within:ring-2 focus-within:ring-brand focus-within:ring-offset-2 motion-reduce:transition-none">
       <button type="button" onClick={onOpen} aria-label={`Review ${level.title}`} className="absolute inset-0 z-10 rounded-[2rem] focus-visible:outline-none" />
 
-      <div className="pointer-events-none relative flex items-center gap-4 overflow-hidden bg-[#eaf3ff] px-6 py-6 sm:px-7">
-        <div aria-hidden="true" className="absolute -right-8 -top-14 h-32 w-32 rounded-full border-[22px] border-white/40" />
+      <div className="pointer-events-none relative flex items-center gap-4 overflow-hidden bg-[#173d91] px-6 py-6 sm:px-7">
         <span aria-label={`Previous level ${index + 1}`} className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white text-xl font-bold text-brand shadow-[0_4px_12px_rgba(31,66,140,0.07)]">{String(index + 1).padStart(2, "0")}</span>
-        <div className="relative min-w-0">
-          <h3 className="mt-1 break-words text-xl font-bold tracking-tight text-[#17345e]">{level.title}</h3>
+        <div className="relative min-w-0 flex-1">
+          <h3 className="mt-1 break-words text-xl font-bold tracking-tight text-white">{level.title}</h3>
         </div>
       </div>
 

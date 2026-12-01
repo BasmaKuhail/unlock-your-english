@@ -13,7 +13,6 @@ export function useStudentDashboard() {
   const [data, setData] = useState<LearnerDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
   const [selectedLevelId, selectLevel] = useState<string | null>(null);
   const [selectedSectionId, selectSection] = useState<string | null>(null);
@@ -51,19 +50,14 @@ export function useStudentDashboard() {
   const section = level?.sections.find((item) => item.id === selectedSectionId && item.state !== "locked");
   const nextSection = level?.sections.find((item) => item.state === "available");
 
-  async function complete() {
-    if (!level || !section || saving) return;
-    setSaving(true);
-    setError(null);
-    try {
-      await learnerRequest("/api/learner/progress", { method: "POST", body: JSON.stringify({ levelId: level.id, sectionId: section.id }) });
-      const next = await learnerRequest<LearnerDashboardData>("/api/learner/dashboard");
-      setData(next);
-      selectSection(null);
-      setNotice("Great work! Your progress is saved. Your next available section is ready below.");
-    } catch (error) {
-      setError(error instanceof Error ? error.message : "Unable to save your progress.");
-    } finally { setSaving(false); }
+  async function updateResource(resourceId: string, action: "complete" | "undo") {
+    if (!level || !section) throw new Error("This lesson is no longer available.");
+    const levelId = level.id;
+    const sectionId = section.id;
+    const result = await learnerRequest<{ sectionCompleted: boolean }>("/api/learner/progress", { method: "POST", body: JSON.stringify({ levelId, sectionId, resourceId, action }) });
+    const next = await learnerRequest<LearnerDashboardData>("/api/learner/dashboard");
+    setData(next);
+    setNotice(action === "complete" && result.sectionCompleted ? "Great work! You finished this lesson. Your progress is saved." : "");
   }
 
   async function logout() {
@@ -74,7 +68,7 @@ export function useStudentDashboard() {
     } catch { setError("Unable to sign out. Please try again."); }
   }
 
-  return { data, loading, error, saving, notice, level, section, nextSection, reload, complete, logout,
+  return { data, loading, error, notice, level, section, nextSection, reload, updateResource, logout,
     selectLevel: (id: string) => { selectLevel(id); selectSection(null); setNotice(""); },
     selectSection: (id: string | null) => { selectSection(id); setNotice(""); },
   };
