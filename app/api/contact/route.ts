@@ -34,7 +34,7 @@ export async function POST(request: Request) {
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         from: process.env.RESEND_FROM_EMAIL || "UYE <onboarding@resend.dev>",
-        to: ["basmakuhail2003@gmail.com"],
+        to: ["unlockurenglish@gmail.com"],
         reply_to: email,
         subject: "New message from the UYE website",
         text: `Name: ${name}\nEmail: ${email}\n\n${message}`,

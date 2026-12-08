@@ -23,7 +23,7 @@ The app requires an internet connection for learning and account features. If a 
 
 ## Contact email
 
-The contact form sends messages to `basmakuhaill@gmail.com` using Resend. Set `RESEND_API_KEY` in `.env.local` for local development and in the deployment environment for production. Never expose this key with a `NEXT_PUBLIC_` prefix. Restart the server after changing environment variables.
+The contact form sends messages to `unlockurenglish@gmail.com` using Resend. Set `RESEND_API_KEY` in `.env.local` for local development and in the deployment environment for production. Never expose this key with a `NEXT_PUBLIC_` prefix. Restart the server after changing environment variables.
 
 Set `RESEND_FROM_EMAIL` to a sender on a domain verified in Resend, for example `UYE <contact@example.com>`. If it is omitted, the app uses `UYE <onboarding@resend.dev>` for testing; Resend restricts its test sender to the account's own email address. The visitor's email is set as Reply-To.
 

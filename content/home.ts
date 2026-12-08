@@ -160,7 +160,7 @@ export const homeContent = {
     copyright: "© 2026 Unlock Your English (UYE). All rights reserved.",
     links: [
       { label: "Instagram", href: "https://www.instagram.com/unlockyourenglishprogram" },
-      { label: "Email", href: "mailto:basmakuhaill@gmail.com" },
+      { label: "Email", href: "mailto:unlockurenglish@gmail.com" },
     ],
   },
 } as const;
