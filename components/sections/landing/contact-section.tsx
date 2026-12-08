@@ -2,12 +2,38 @@
 
 import { ArrowRightIcon } from "@/components/ui/icons";
 import { useHomeLanguage } from "@/context/home-language-context";
+import { useState, type FormEvent } from "react";
 
 import { SectionEyebrow } from "./section-eyebrow";
 
+export function openContactDialog() {
+  const dialog = document.getElementById("contact-dialog");
+  if (dialog instanceof HTMLDialogElement && !dialog.open) dialog.showModal();
+}
+
 export function ContactSection() {
-  const { content: homeContent } = useHomeLanguage();
+  const { content: homeContent, isArabic } = useHomeLanguage();
   const { contact } = homeContent;
+  const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
+
+  async function sendMessage(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    setStatus("sending");
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: data.get("name"), email: data.get("email"), message: data.get("message") }),
+      });
+      if (!response.ok) throw new Error("Unable to send");
+      form.reset();
+      setStatus("success");
+    } catch {
+      setStatus("error");
+    }
+  }
 
   return (
     <section className="scroll-mt-8 border-t border-line bg-[#f8faff] py-20 sm:py-28" id="contact">
@@ -24,6 +50,7 @@ export function ContactSection() {
               className="group rounded-[1.6rem] border border-line bg-white p-6 shadow-[0_10px_26px_rgba(1,14,54,0.035)] transition duration-300 hover:-translate-y-1 hover:border-brand/30 hover:shadow-[0_18px_38px_rgba(1,14,54,0.08)] sm:p-7"
               href={channel.href}
               key={channel.label}
+              onClick={channel.icon === "email" ? (event) => { event.preventDefault(); openContactDialog(); } : undefined}
               rel={channel.href.startsWith("http") ? "noreferrer" : undefined}
               target={channel.href.startsWith("http") ? "_blank" : undefined}
             >
@@ -39,6 +66,35 @@ export function ContactSection() {
             </a>
           ))}
         </div>
+
+        <dialog aria-labelledby="contact-dialog-title" className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-[1.6rem] border border-line bg-white p-6 text-ink shadow-2xl backdrop:bg-ink/50 sm:p-8" id="contact-dialog">
+        <form id="contact-form" onSubmit={sendMessage}>
+          <div className="flex items-start justify-between gap-4">
+            <h3 className="text-2xl font-semibold tracking-[-0.04em] text-ink" id="contact-dialog-title">{isArabic ? "أرسل لنا رسالة" : "Send us a message"}</h3>
+            <button aria-label={isArabic ? "إغلاق" : "Close"} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-2xl text-ink/60 transition-colors hover:bg-ink/5 hover:text-ink" onClick={() => (document.getElementById("contact-dialog") as HTMLDialogElement | null)?.close()} type="button">&times;</button>
+          </div>
+          <div className="mt-6 grid gap-5 sm:grid-cols-2">
+            <label className="grid gap-2 text-sm font-semibold text-ink">
+              {isArabic ? "الاسم" : "Name"}
+              <input autoComplete="name" className="rounded-xl border border-line px-4 py-3 font-normal outline-none focus:border-brand" maxLength={100} name="name" required />
+            </label>
+            <label className="grid gap-2 text-sm font-semibold text-ink">
+              {isArabic ? "البريد الإلكتروني" : "Email"}
+              <input autoComplete="email" className="rounded-xl border border-line px-4 py-3 font-normal outline-none focus:border-brand" maxLength={254} name="email" required type="email" />
+            </label>
+          </div>
+          <label className="mt-5 grid gap-2 text-sm font-semibold text-ink">
+            {isArabic ? "الرسالة" : "Message"}
+            <textarea className="min-h-36 rounded-xl border border-line px-4 py-3 font-normal outline-none focus:border-brand" maxLength={5000} name="message" required rows={5} />
+          </label>
+          <button className="mt-5 rounded-xl bg-brand px-6 py-3 text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-60" disabled={status === "sending"} type="submit">
+            {status === "sending" ? (isArabic ? "جارٍ الإرسال..." : "Sending...") : (isArabic ? "إرسال الرسالة" : "Send message")}
+          </button>
+          <p aria-live="polite" className="mt-3 text-sm text-ink/70" role="status">
+            {status === "success" ? (isArabic ? "تم إرسال رسالتك. شكراً لتواصلك معنا!" : "Your message has been sent. Thank you for reaching out!") : status === "error" ? (isArabic ? "تعذر إرسال الرسالة. يرجى المحاولة مرة أخرى." : "Unable to send your message. Please try again.") : ""}
+          </p>
+        </form>
+        </dialog>
       </div>
     </section>
   );

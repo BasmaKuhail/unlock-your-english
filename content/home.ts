@@ -147,7 +147,7 @@ export const homeContent = {
         description: "Send us a message directly",
         action: "Send an email",
         icon: "email",
-        href: "mailto:support@unlockyourenglish.com",
+        href: "#contact-form",
       },
     ],
   },
@@ -160,7 +160,7 @@ export const homeContent = {
     copyright: "© 2026 Unlock Your English (UYE). All rights reserved.",
     links: [
       { label: "Instagram", href: "https://www.instagram.com/unlockyourenglishprogram" },
-      { label: "Email", href: "mailto:support@unlockyourenglish.com" },
+      { label: "Email", href: "mailto:basmakuhaill@gmail.com" },
     ],
   },
 } as const;

@@ -1,15 +1,25 @@
 "use client";
 
 import Image from "next/image";
+import { useEffect, useState } from "react";
 
+import { openContactDialog } from "@/components/sections/landing/contact-section";
 import { Button } from "@/components/ui/button";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import { Logo } from "@/components/ui/logo";
 import { useHomeLanguage } from "@/context/home-language-context";
 
 export function ClosingSection() {
-  const { content: homeContent } = useHomeLanguage();
+  const { content: homeContent, isArabic } = useHomeLanguage();
   const { closing, footer } = homeContent;
+  const [showScrollTop, setShowScrollTop] = useState(false);
+
+  useEffect(() => {
+    const updateVisibility = () => setShowScrollTop(window.scrollY > 400);
+    updateVisibility();
+    window.addEventListener("scroll", updateVisibility, { passive: true });
+    return () => window.removeEventListener("scroll", updateVisibility);
+  }, []);
 
   return (
     <>
@@ -54,6 +64,7 @@ export function ClosingSection() {
                 className="text-xs font-semibold text-ink/60 transition-colors hover:text-brand"
                 href={link.href}
                 key={link.label}
+                onClick={link.href.startsWith("mailto:") ? (event) => { event.preventDefault(); openContactDialog(); } : undefined}
                 rel={link.href.startsWith("http") ? "noreferrer" : undefined}
                 target={link.href.startsWith("http") ? "_blank" : undefined}
               >
@@ -63,6 +74,16 @@ export function ClosingSection() {
           </nav>
         </div>
       </footer>
+      {showScrollTop && (
+        <button
+          aria-label={isArabic ? "العودة إلى الأعلى" : "Scroll to top"}
+          className="group fixed bottom-5 right-5 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-line bg-white text-ink shadow-lg transition-colors hover:bg-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand rtl:left-5 rtl:right-auto"
+          onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" })}
+          type="button"
+        >
+          <Image alt="" className="group-hover:invert" height={16} src="/icons/arrow-up.svg" width={16} />
+        </button>
+      )}
     </>
   );
 }
