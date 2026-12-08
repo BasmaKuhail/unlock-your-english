@@ -22,7 +22,7 @@ export function AdminLoginShell({ children }: AdminLoginShellProps) {
           <div aria-hidden="true" className="absolute -bottom-24 -right-12 h-56 w-56 rounded-full bg-white/75 blur-2xl" />
 
           <div className="relative max-w-sm">
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand">You'd Better be Really an Admin!</p>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand">You&apos;d Better be Really an Admin!</p>
             {/* <h2 className="mt-3 text-2xl font-bold tracking-[-0.05em] text-ink">Everything your learners need, in one place.</h2> */}
             {/* <p className="mt-3 text-sm leading-6 text-ink/60">Review learner progress and keep every level up to date.</p> */}
           </div>

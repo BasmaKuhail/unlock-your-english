@@ -7,7 +7,7 @@ import { LevelDetailsForm } from "@/components/admin/levels/level-details-form";
 import { LevelSectionCard } from "@/components/admin/levels/level-section-card";
 import { LevelStudents } from "@/components/admin/levels/level-students";
 import { createSection, NEW_LEVEL_ID } from "@/lib/admin/levels";
-import type { Level, LevelResource, LevelSection } from "@/lib/admin/types";
+import type { Level, LevelSection } from "@/lib/admin/types";
 import type { Student } from "@/types/student";
 import { SortableList } from "@/components/admin/sortable/sortable-list";
 

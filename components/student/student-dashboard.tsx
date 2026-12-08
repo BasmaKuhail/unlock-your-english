@@ -25,6 +25,8 @@ export function StudentDashboard() {
     if (current && next) {
       dashboard.selectLevel(current.id);
       dashboard.selectSection(next.id);
+      // Synchronize the view with the one-time URL action after dashboard data loads.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setLevelOpen(true);
     }
   }, [data, dashboard]);
