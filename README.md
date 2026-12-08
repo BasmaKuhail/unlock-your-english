@@ -4,6 +4,12 @@ A production-focused English learning platform built for **Unlock Your English (
 
 The platform provides separate experiences for learners and administrators, with Firebase powering authentication and persistent application data.
 
+## Install the app
+
+UYE can be installed as a progressive web app when served over HTTPS (or on localhost). In Chrome or Edge on Android or desktop, use the browser's install option. On iPhone or iPad, open the site in Safari, tap Share, then choose **Add to Home Screen**. The exact options depend on the browser and device.
+
+The app requires an internet connection for learning and account features. If a page is opened while offline, it displays an offline message; account and lesson data are not cached by the service worker. Service worker registration is enabled in production builds only.
+
 ## Tech Stack
 
 - **Next.js 16**
